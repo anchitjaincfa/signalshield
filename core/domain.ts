@@ -12,19 +12,19 @@ export interface BusinessProfile {
   attestation: "unknown" | "user_reported" | "not_recorded"; updatedAt: string;
 }
 export interface ControlledNumber {
-  id: string; e164: string; display: string; label: string; provider: string; purpose: string;
+  kind: "demo"; id: string; e164: string; display: string; label: string; provider: string; purpose: string;
   status: "active" | "needs_attention" | "archived"; profileId: string; createdAt: string; updatedAt: string;
 }
 export interface ReadinessCheck { key: string; label: string; complete: boolean; explanation: string; weight: number; }
 export interface ReadinessResult { score: number; completed: number; total: number; checks: ReadinessCheck[]; label: "not_ready" | "in_progress" | "prepared"; disclaimer: "preparation_completeness_only"; }
 export interface RemediationCase {
-  id: string; numberId: string; title: string; target: string;
+  kind: "demo"; id: string; numberId: string; title: string; target: string;
   kind: "registry" | "provider_attestation" | "caller_name" | "carrier_review";
   status: CaseStatus; priority: "low" | "medium" | "high"; nextStep: string; dueDate: string; createdAt: string; updatedAt: string;
   submittedAt?: string; resolutionNote?: string;
 }
 export interface Observation {
-  id: string; numberId: string; observedAt: string; recordedAt: string; source: ObservationSource;
+  kind: "demo"; id: string; numberId: string; observedAt: string; recordedAt: string; source: ObservationSource;
   reporterRole: "owner" | "staff" | "customer"; network: string;
   surface: "incoming_call_screen" | "voicemail" | "caller_id_app" | "customer_statement" | "unknown";
   label: ObservationLabel; labelText: string; note: string; status: ObservationStatus;
@@ -102,10 +102,10 @@ export function retractObservation(item: Observation, at: string, reason: string
 export interface Packet { title: string; target: string; generatedAt: string; header: string; footer: string; fields: { label: string; value: string }[]; checklist: string[]; observations: Observation[]; text: string; }
 export function makePacket(item: RemediationCase, number: ControlledNumber, profile: BusinessProfile, observations: Observation[], generatedAt: string): Packet {
   const included = observations.filter(observation => observation.numberId === number.id && observation.status === "active");
-  const lines = ["Prepared by " + (profile.legalName || "the business") + " using SignalShield.", "", "SUBMISSION PACKET", "Target: " + item.target, "Number: " + number.e164, "Purpose: " + (number.purpose || profile.callPurpose || "Not entered"), "", "Business legal name: " + profile.legalName, "Public business name: " + profile.publicName, "Business category: " + profile.category, "Authorized contact: " + profile.contactName + " <" + profile.contactEmail + ">", "Website: " + profile.website, "", "Customer-reported incidents (unverified, reported by the filer)", "The statements below were entered by the filer. SignalShield has not independently verified them."];
+  const lines = ["DEMO MODE — SYNTHETIC, BROWSER-LOCAL PREVIEW — NOT FILING-READY", "Prepared by " + (profile.legalName || "the business") + " using SignalShield.", "", "SUBMISSION PACKET", "Target: " + item.target, "Number: " + number.e164, "Purpose: " + (number.purpose || profile.callPurpose || "Not entered"), "", "Business legal name: " + profile.legalName, "Public business name: " + profile.publicName, "Business category: " + profile.category, "Authorized contact: " + profile.contactName + " <" + profile.contactEmail + ">", "Website: " + profile.website, "", "Customer-reported incidents (unverified, reported by the filer)", "The statements below were entered by the filer. SignalShield has not independently verified them."];
   included.forEach(observation => { lines.push("- " + observation.observedAt + " · " + observation.labelText + " · " + observation.network + " · " + observation.surface.replaceAll("_", " ")); if (observation.note) lines.push("  Note: " + observation.note); });
   lines.push("", "Checklist", "1. Review every field before submitting.", "2. Confirm the destination accepts this request.", "3. Submit through the destination yourself.", "4. Record the submission date and reference manually.", "", "SignalShield has not independently verified these statements.");
-  return { title: item.title, target: item.target, generatedAt, header: lines[0], footer: "SignalShield has not independently verified these statements.", fields: [{ label: "Business legal name", value: profile.legalName }, { label: "Public business name", value: profile.publicName }, { label: "Phone number", value: number.e164 }, { label: "Business category", value: profile.category }, { label: "Calling purpose", value: number.purpose || profile.callPurpose }], checklist: ["Review every field before submitting.", "Confirm the destination accepts this request.", "Submit through the destination yourself.", "Record the submission date and reference manually."], observations: included, text: lines.join("\n") };
+  return { title: item.title, target: item.target, generatedAt, header: lines[0], footer: "DEMO MODE — SYNTHETIC, BROWSER-LOCAL PREVIEW — NOT FILING-READY", fields: [{ label: "Business legal name", value: profile.legalName }, { label: "Public business name", value: profile.publicName }, { label: "Phone number", value: number.e164 }, { label: "Business category", value: profile.category }, { label: "Calling purpose", value: number.purpose || profile.callPurpose }], checklist: ["Review every field before submitting.", "Confirm the destination accepts this request.", "Submit through the destination yourself.", "Record the submission date and reference manually."], observations: included, text: lines.join("\n") };
 }
 export interface WorkspaceFile { schema: "signalshield.demo-export"; version: 1; workspaceKind: "demo"; exportedAt: string; payload: DemoWorkspace; }
 export function toWorkspaceFile(workspace: DemoWorkspace, exportedAt: string): WorkspaceFile { return { schema: "signalshield.demo-export", version: 1, workspaceKind: "demo", exportedAt, payload: workspace }; }
@@ -118,7 +118,7 @@ export function parseWorkspaceFile(input: string): { ok: true; value: DemoWorksp
   if (envelope.workspaceKind !== "demo") return { ok: false, error: "Only demo workspaces can be imported in Release 1." };
   if (!envelope.payload || typeof envelope.payload !== "object") return { ok: false, error: "The export payload is missing." };
   const workspace = envelope.payload as DemoWorkspace;
-  if (workspace.kind !== "demo" || workspace.schemaVersion !== 1 || !Array.isArray(workspace.numbers) || !Array.isArray(workspace.cases) || !Array.isArray(workspace.observations) || !workspace.profile) return { ok: false, error: "The export payload failed validation." };
+  if (workspace.kind !== "demo" || workspace.schemaVersion !== 1 || !Array.isArray(workspace.numbers) || !Array.isArray(workspace.cases) || !Array.isArray(workspace.observations) || !workspace.profile || workspace.numbers.some(item => !item || item.kind !== "demo") || workspace.cases.some(item => !item || item.kind !== "demo") || workspace.observations.some(item => !item || item.kind !== "demo")) return { ok: false, error: "The export payload failed demo provenance validation." };
   return { ok: true, value: workspace };
 }
 export function makeId(prefix: string): string { return prefix + "-" + Math.random().toString(36).slice(2, 9); }
