@@ -18,7 +18,7 @@ export interface ControlledNumber {
 export interface ReadinessCheck { key: string; label: string; complete: boolean; explanation: string; weight: number; }
 export interface ReadinessResult { score: number; completed: number; total: number; checks: ReadinessCheck[]; label: "not_ready" | "in_progress" | "prepared"; disclaimer: "preparation_completeness_only"; }
 export interface RemediationCase {
-  kind: "demo"; id: string; numberId: string; title: string; target: string;
+  recordKind: "demo"; id: string; numberId: string; title: string; target: string;
   kind: "registry" | "provider_attestation" | "caller_name" | "carrier_review";
   status: CaseStatus; priority: "low" | "medium" | "high"; nextStep: string; dueDate: string; createdAt: string; updatedAt: string;
   submittedAt?: string; resolutionNote?: string;
@@ -118,7 +118,7 @@ export function parseWorkspaceFile(input: string): { ok: true; value: DemoWorksp
   if (envelope.workspaceKind !== "demo") return { ok: false, error: "Only demo workspaces can be imported in Release 1." };
   if (!envelope.payload || typeof envelope.payload !== "object") return { ok: false, error: "The export payload is missing." };
   const workspace = envelope.payload as DemoWorkspace;
-  if (workspace.kind !== "demo" || workspace.schemaVersion !== 1 || !Array.isArray(workspace.numbers) || !Array.isArray(workspace.cases) || !Array.isArray(workspace.observations) || !workspace.profile || workspace.numbers.some(item => !item || item.kind !== "demo") || workspace.cases.some(item => !item || item.kind !== "demo") || workspace.observations.some(item => !item || item.kind !== "demo")) return { ok: false, error: "The export payload failed demo provenance validation." };
+  if (workspace.kind !== "demo" || workspace.schemaVersion !== 1 || !Array.isArray(workspace.numbers) || !Array.isArray(workspace.cases) || !Array.isArray(workspace.observations) || !workspace.profile || workspace.numbers.some(item => !item || item.kind !== "demo") || workspace.cases.some(item => !item || item.recordKind !== "demo") || workspace.observations.some(item => !item || item.kind !== "demo")) return { ok: false, error: "The export payload failed demo provenance validation." };
   return { ok: true, value: workspace };
 }
 export function makeId(prefix: string): string { return prefix + "-" + Math.random().toString(36).slice(2, 9); }
