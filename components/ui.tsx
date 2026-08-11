@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function Eyebrow({ children }: { children: ReactNode }) { return <p className="eyebrow">{children}</p>; }
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) { return <section className={"card " + className}>{children}</section>; }
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) { return <section id={id} className={"card " + className}>{children}</section>; }
 export function CardHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return <div className="card-header"><div>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h2>{title}</h2></div>{children}</div>;
 }
