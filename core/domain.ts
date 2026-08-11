@@ -85,7 +85,7 @@ export function advanceCase(item: RemediationCase, event: CaseEvent): { ok: true
   if (new Date(event.at).getTime() < new Date(item.updatedAt).getTime()) return { ok: false, error: "This event is older than the case." };
   if (event.type === "generate_packet" && item.status === "draft") return { ok: true, value: { ...item, status: "ready", updatedAt: event.at } };
   if (event.type === "mark_submitted" && item.status === "ready") return { ok: true, value: { ...item, status: "submitted", submittedAt: event.at, updatedAt: event.at, nextStep: "Record any response when it arrives." } };
-  if (event.type === "mark_waiting" && item.status === "submitted") return { ok: true, value: { ok: true, value: { ...item, status: "waiting", updatedAt: event.at, nextStep: "Add a response note or keep the case open." } } as never };
+  if (event.type === "mark_waiting" && item.status === "submitted") return { ok: true, value: { ...item, status: "waiting", updatedAt: event.at, nextStep: "Add a response note or keep the case open." } };
   if (event.type === "resolve" && (item.status === "submitted" || item.status === "waiting")) {
     if (!event.note.trim()) return { ok: false, error: "Add a note explaining the outcome." };
     return { ok: true, value: { ...item, status: "resolved", resolutionNote: event.note.trim(), updatedAt: event.at, nextStep: "Review the case history before closing." } };
