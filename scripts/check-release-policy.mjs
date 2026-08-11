@@ -14,11 +14,9 @@ function collectFiles(target) {
 
 const targets = ["app", "components", "core", "README.md", "docs", "package.json", "package-lock.json"];
 const files = targets.flatMap(collectFiles);
-const source = files.map(file => fs.readFileSync(file, "utf8")).join("
-");
+const source = files.map(file => fs.readFileSync(file, "utf8")).join("\n");
 const userFacing = ["app", "components", "core", "README.md"].flatMap(collectFiles)
-  .map(file => fs.readFileSync(file, "utf8")).join("
-");
+  .map(file => fs.readFileSync(file, "utf8")).join("\n");
 
 const checks = [
   { name: "telecom URI", source, terms: ["tel:", "callto:", "sip:"] },
